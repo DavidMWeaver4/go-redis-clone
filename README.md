@@ -43,16 +43,19 @@ A Redis-inspired in-memory key-value server written in Go. Built to explore TCP 
 - Automated CI
 
 ## Performance & Benchmarks
-Benchmarked using the official `redis-benchmark` tool across varying levels of concurrent client connections (100,000 total requests per test):
 
-| Concurrency (Clients) | Command | Throughput (req/sec) | p50 Latency |
-| :--- | :--- | :--- | :--- |
-| **50** | `GET` | ~85,000 | 0.33 ms |
-| **50** | `SET` | ~58,000 | 1.06 ms |
-| **100** | `GET` | ~85,000 | 0.64 ms |
-| **100** | `SET` | ~74,000 | 1.30 ms |
-| **200** | `GET` | ~81,000 | 1.27 ms |
-| **200** | `SET` | ~79,000 | 2.10 ms |
+Benchmarked against official Redis on Apple Silicon under identical workloads (100,000 requests per test via `redis-benchmark`):
+
+| Concurrency | Command | Official Redis (C) | Custom Go Engine | Relative Throughput |
+| :--- | :--- | :--- | :--- | :--- |
+| 100 clients | `GET` | 134k req/s (p50: 0.33ms) | 85k req/s (p50: 0.64ms) | **64%** |
+| 100 clients | `SET` | 151k req/s (p50: 0.32ms) | 74k req/s (p50: 1.30ms) | **49%** |
+| 200 clients | `GET` | 141k req/s (p50: 0.63ms) | 81k req/s (p50: 1.27ms) | **57%** |
+| 200 clients | `SET` | 139k req/s (p50: 0.63ms) | 79k req/s (p50: 2.10ms) | **57%** |
+
+### Performance Analysis
+- **Why Redis (C) leads:** Single-threaded event loop design avoids mutex lock contention, manual heap management eliminates GC cycles, and buffer recycling minimizes memory churn.
+- **Why Go performs well:** Go's runtime network poller (`netpoll`) and lightweight goroutines scale smoothly across cores, sustaining ~80,000 req/sec even as concurrency doubles from 100 to 200 clients.
 
 ### Test Reproduction
 ```bash
@@ -61,7 +64,7 @@ go run .
 
 # Run benchmark in another terminal
 redis-benchmark -p 6379 -c 200 -n 100000 -t get,set -q
-
+```
 ## Architecture 
 ```
 Client
