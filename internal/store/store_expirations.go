@@ -84,3 +84,13 @@ func (s *Store) deleteExpired() {
 		}
 	}
 }
+
+func (s *Store) deleteIfExpired(key string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	entry, ok := s.data[key]
+	if ok && isExpired(entry) {
+		delete(s.data, key)
+	}
+}

@@ -16,16 +16,23 @@ func (s *Store) Set(key, value string, ttl time.Duration) {
 }
 
 func (s *Store) Get(key string) (string, bool, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.mu.RLock()
 
-	entry, ok := s.getEntry(key)
+	entry, ok := s.data[key]
 	if !ok {
+		s.mu.RUnlock()
+		return "", false, nil
+	}
+	if isExpired(entry) {
+		s.mu.RUnlock()
+		s.deleteIfExpired(key)
 		return "", false, nil
 	}
 	if entry.Type != StringType {
+		s.mu.RUnlock()
 		return "", false, ErrWrongType
 	}
+	s.mu.RUnlock()
 	return entry.String, true, nil
 }
 
