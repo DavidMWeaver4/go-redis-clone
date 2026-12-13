@@ -3,8 +3,8 @@ package server
 import (
 	"testing"
 
-	"github.com/DavidMWeaver4/Davids_Redis_Clone/internal/protocol"
-	"github.com/DavidMWeaver4/Davids_Redis_Clone/internal/store"
+	"github.com/DavidMWeaver4/go-redis-clone/internal/protocol"
+	"github.com/DavidMWeaver4/go-redis-clone/internal/store"
 )
 
 func TestCommands_HSet_Success(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/DavidMWeaver4/Davids_Redis_Clone/internal/protocol"
+	"github.com/DavidMWeaver4/go-redis-clone/internal/protocol"
 )
 
 func createAOFTestFile(t *testing.T, path string) (*os.File, string) {

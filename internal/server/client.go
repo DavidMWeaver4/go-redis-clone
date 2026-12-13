@@ -3,7 +3,7 @@ package server
 import (
 	"net"
 
-	"github.com/DavidMWeaver4/Davids_Redis_Clone/internal/protocol"
+	"github.com/DavidMWeaver4/go-redis-clone/internal/protocol"
 )
 
 type Client struct {

@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/DavidMWeaver4/Davids_Redis_Clone/internal/persistence"
-	"github.com/DavidMWeaver4/Davids_Redis_Clone/internal/protocol"
-	"github.com/DavidMWeaver4/Davids_Redis_Clone/internal/store"
+	"github.com/DavidMWeaver4/go-redis-clone/internal/persistence"
+	"github.com/DavidMWeaver4/go-redis-clone/internal/protocol"
+	"github.com/DavidMWeaver4/go-redis-clone/internal/store"
 )
 
 func TestServer_RewriteAOF_RoundTripsAllTypes(t *testing.T) {

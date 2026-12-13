@@ -4,8 +4,8 @@ import (
 	"errors"
 	"strconv"
 
-	"github.com/DavidMWeaver4/Davids_Redis_Clone/internal/protocol"
-	"github.com/DavidMWeaver4/Davids_Redis_Clone/internal/store"
+	"github.com/DavidMWeaver4/go-redis-clone/internal/protocol"
+	"github.com/DavidMWeaver4/go-redis-clone/internal/store"
 )
 
 func incr(s *Server, client *Client, args []string) protocol.Value {

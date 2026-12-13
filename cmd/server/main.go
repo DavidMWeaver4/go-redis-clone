@@ -7,9 +7,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/DavidMWeaver4/Davids_Redis_Clone/internal/persistence"
-	"github.com/DavidMWeaver4/Davids_Redis_Clone/internal/server"
-	"github.com/DavidMWeaver4/Davids_Redis_Clone/internal/store"
+	"github.com/DavidMWeaver4/go-redis-clone/internal/persistence"
+	"github.com/DavidMWeaver4/go-redis-clone/internal/server"
+	"github.com/DavidMWeaver4/go-redis-clone/internal/store"
 )
 
 func main() {

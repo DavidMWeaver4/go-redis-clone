@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/DavidMWeaver4/Davids_Redis_Clone/internal/store/skiplist"
+	"github.com/DavidMWeaver4/go-redis-clone/internal/store/skiplist"
 )
 
 type Store struct {

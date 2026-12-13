@@ -1,8 +1,8 @@
-# Davids Redis Clone
+# go-redis-clone
 
 A Redis-inspired in-memory key-value server written in Go. Built to explore TCP networking, RESP, backend server design, and concurrent fundamentals. This project was built from scratch, while using AI for code review.
 
-![Status](https://github.com/DavidMWeaver4/Davids_Redis_Clone/actions/workflows/ci.yml/badge.svg)
+![Status](https://github.com/DavidMWeaver4/go-redis-clone/actions/workflows/ci.yml/badge.svg)
 
 >Project started on 2026/August/02
 

@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/DavidMWeaver4/Davids_Redis_Clone/internal/protocol"
+	"github.com/DavidMWeaver4/go-redis-clone/internal/protocol"
 )
 
 func TestAOF_ReplayReadsCommands(t *testing.T) {

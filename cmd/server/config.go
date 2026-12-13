@@ -3,7 +3,7 @@ package main
 import (
 	"time"
 
-	"github.com/DavidMWeaver4/Davids_Redis_Clone/internal/persistence"
+	"github.com/DavidMWeaver4/go-redis-clone/internal/persistence"
 )
 
 const (

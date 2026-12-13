@@ -1,6 +1,6 @@
 package server
 
-import "github.com/DavidMWeaver4/Davids_Redis_Clone/internal/protocol"
+import "github.com/DavidMWeaver4/go-redis-clone/internal/protocol"
 
 func multi(s *Server, client *Client, args []string) protocol.Value {
 	if len(args) != 0 {
