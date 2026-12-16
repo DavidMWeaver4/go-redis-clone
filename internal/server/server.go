@@ -7,7 +7,9 @@ import (
 	"io"
 	"log"
 	"net"
+	"os"
 	"sync"
+	"time"
 
 	"github.com/DavidMWeaver4/go-redis-clone/internal/persistence"
 	"github.com/DavidMWeaver4/go-redis-clone/internal/protocol"
@@ -105,7 +107,10 @@ func (s *Server) handleClient(client *Client) {
 	for {
 		value, err := protocol.Read(reader)
 		if err != nil {
-			if errors.Is(err, io.EOF) {
+			if errors.Is(err, io.EOF) || errors.Is(err, net.ErrClosed) {
+				return
+			}
+			if errors.Is(err, os.ErrDeadlineExceeded) {
 				return
 			}
 			log.Printf("client read error: %v", err)
@@ -115,6 +120,9 @@ func (s *Server) handleClient(client *Client) {
 		response := s.execute(client, value)
 		err = protocol.Write(client.conn, response)
 		if err != nil {
+			if errors.Is(err, net.ErrClosed) {
+				return
+			}
 			log.Printf("client error: %v", err)
 			return
 		}
@@ -124,9 +132,16 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	s.mu.Lock()
 	s.shuttingDown = true
 	listener := s.listener
+	clients := make([]*Client, 0, len(s.clients))
+	for _, client := range s.clients {
+		clients = append(clients, client)
+	}
 	s.mu.Unlock()
 	if listener != nil {
 		_ = listener.Close()
+	}
+	for _, client := range clients {
+		_ = client.conn.SetReadDeadline(time.Now())
 	}
 	done := make(chan struct{})
 	go func() {
@@ -135,29 +150,18 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	}()
 	select {
 	case <-done:
-		if s.aof != nil {
-			if err := s.aof.Close(); err != nil {
-				return err
-			}
-		}
-		return nil
 	case <-ctx.Done():
-		s.mu.Lock()
-		clients := make([]*Client, 0, len(s.clients))
-		for _, client := range s.clients {
-			clients = append(clients, client)
-		}
-		s.mu.Unlock()
-
 		for _, client := range clients {
 			_ = client.conn.Close()
 		}
 		<-done
-		if s.aof != nil {
-			if err := s.aof.Close(); err != nil {
-				return err
-			}
-		}
 		return ctx.Err()
 	}
+	if s.aof != nil {
+		err := s.aof.Close()
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }

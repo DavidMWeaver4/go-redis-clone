@@ -3,6 +3,7 @@ package server
 import (
 	"bufio"
 	"context"
+	"errors"
 	"net"
 	"testing"
 	"time"
@@ -335,7 +336,7 @@ func TestServer_Shutdown_NoClients(t *testing.T) {
 		t.Fatalf("expected shutdown to succeed, got: %v", err)
 	}
 }
-func TestServer_Shutdown_DrainsClients(t *testing.T) {
+func TestServer_Shutdown_ClosesClients(t *testing.T) {
 	s := store.New()
 	t.Cleanup(s.Close)
 	server := New("", s, nil)
@@ -356,29 +357,13 @@ func TestServer_Shutdown_DrainsClients(t *testing.T) {
 		close(done)
 	}()
 
-	shutdownDone := make(chan error)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
 
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-		defer cancel()
+	err := server.Shutdown(ctx)
+	if err != nil {
+		t.Fatalf("expected graceful shutdown, got %v", err)
 
-		shutdownDone <- server.Shutdown(ctx)
-	}()
-	select {
-	case err := <-shutdownDone:
-		t.Fatalf("shutdown completed before client disconnected: %v", err)
-	case <-time.After(50 * time.Millisecond):
-	}
-
-	clientConn.Close()
-
-	select {
-	case err := <-shutdownDone:
-		if err != nil {
-			t.Fatalf("expected graceful shutdown, got: %v", err)
-		}
-	case <-time.After(time.Second):
-		t.Fatal("shutdown did not complete")
 	}
 
 	select {
@@ -386,6 +371,8 @@ func TestServer_Shutdown_DrainsClients(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("server did not close client connection")
 	}
+
+	clientConn.Close()
 }
 func TestServer_Shutdown_SetsShuttingDown(t *testing.T) {
 	s := store.New()
@@ -473,8 +460,7 @@ func TestServer_ListenAndServe_Shutdown(t *testing.T) {
 		t.Fatal("ListenAndServe did not return")
 	}
 }
-
-func TestServer_Shutdown_ForceClosesClients(t *testing.T) {
+func TestServer_Shutdown_ForceClosesStuckWriter(t *testing.T) {
 	s := store.New()
 	t.Cleanup(s.Close)
 	server := New("", s, nil)
@@ -488,29 +474,34 @@ func TestServer_Shutdown_ForceClosesClients(t *testing.T) {
 	server.mu.Unlock()
 
 	done := make(chan struct{})
-
 	go func() {
 		server.handleClient(client)
 		server.wg.Done()
 		close(done)
 	}()
+	writeDone := make(chan struct{})
+	go func() {
+		_, _ = clientConn.Write([]byte("*1\r\n$4\r\nPING\r\n"))
+		close(writeDone)
+	}()
+	select {
+	case <-writeDone:
+	case <-time.After(time.Second):
+		t.Fatal("server did not read command")
+	}
 
-	ctx, cancel := context.WithTimeout(
-		context.Background(),
-		50*time.Millisecond,
-	)
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
 
 	err := server.Shutdown(ctx)
-
-	if err != context.DeadlineExceeded {
+	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("expected context deadline exceeded, got: %v", err)
 	}
 
 	select {
 	case <-done:
 	case <-time.After(time.Second):
-		t.Fatal("server client handler did not exit")
+		t.Fatal("client handler did not exit after force close")
 	}
 
 	clientConn.Close()
