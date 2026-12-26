@@ -60,7 +60,7 @@ Benchmarked against official Redis on Apple Silicon under identical workloads (1
 ### Test Reproduction
 ```bash
 # Start server
-go run .
+go run ./cmd/server
 
 # Run benchmark in another terminal
 redis-benchmark -p 6379 -c 200 -n 100000 -t get,set -q
@@ -189,7 +189,7 @@ The default policy is everysec.
 The persistence layer also detects asynchronous fsync failures. Once detected, persistence is flagged and becomes unavailable, any later write command requests are rejected because they cannot be safely stored. 
 
 ## Concurrency
-The store layer uses sync.RWMutex to protect shared in-memory state while allowing concurrent read access. I wanted to implement lazy expiration so if an expired key is accessed, it will be deleted immediately, which requires Lock() instead of RLock() even on read operations
+The store layer uses `sync.RWMutex` to protect shared in-memory state while allowing concurrent reads.  A read such as `GET` takes `RLock` on the fast path. If it finds an expired key, it releases the read lock and deletes the key in a separate write-locked step that re-checks expiration before deleting. That keeps normal reads concurrent while still lazily removing expired keys on access (in addition to the active expiration sweep).
 
 
 
@@ -206,7 +206,7 @@ Run the complete local check with:
 make check
 ```
 make check runs:
-- go fmt
+- gofmt
 - go vet
 - staticcheck
 - go test -race
