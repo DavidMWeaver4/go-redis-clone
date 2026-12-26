@@ -66,10 +66,10 @@ func NewAOF(config AOFConfig) (*AOF, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(filepath.Dir(fp), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(fp), 0o750); err != nil {
 		return nil, err
 	}
-	file, err := os.OpenFile(fp, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	file, err := os.OpenFile(fp, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600) // #nosec G304 -- fp is validated by validatePath
 	if err != nil {
 		return nil, err
 	}

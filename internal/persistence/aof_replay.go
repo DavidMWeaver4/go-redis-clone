@@ -20,7 +20,7 @@ func Replay(path string, apply func(protocol.Value) error) (ReplayResult, error)
 		return ReplayResult{}, err
 	}
 
-	file, err := os.OpenFile(path, os.O_RDWR, 0)
+	file, err := os.OpenFile(path, os.O_RDWR, 0) // #nosec G304 -- path is validated by validatePath
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return ReplayResult{}, nil

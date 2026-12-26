@@ -145,7 +145,7 @@ func before(score float64, member string, node *skipNode) bool {
 }
 func randomLevel() int {
 	level := 1
-	for level < maxLevel && rand.Float64() < probability {
+	for level < maxLevel && rand.Float64() < probability { // #nosec G404 -- non-cryptographic level randomization is intentional
 		level++
 	}
 	return level

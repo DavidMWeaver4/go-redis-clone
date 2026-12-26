@@ -8,7 +8,7 @@ A Redis-inspired in-memory key-value server written in Go. Built to explore TCP 
 
 ## Tech Stack
 
-- Go 1.25.6
+- Go 1.26.12
 - TCP networking
 - RESP
 - sync.RWMutex
@@ -189,7 +189,7 @@ The default policy is everysec.
 The persistence layer also detects asynchronous fsync failures. Once detected, persistence is flagged and becomes unavailable, any later write command requests are rejected because they cannot be safely stored. 
 
 ## Concurrency
-The store layer uses `sync.RWMutex` to protect shared in-memory state while allowing concurrent reads.  A read such as `GET` takes `RLock` on the fast path. If it finds an expired key, it releases the read lock and deletes the key in a separate write-locked step that re-checks expiration before deleting. That keeps normal reads concurrent while still lazily removing expired keys on access (in addition to the active expiration sweep).
+The store layer uses `sync.RWMutex` to protect shared in-memory state while allowing concurrent reads. A read such as `GET` takes `RLock` on the fast path. If it finds an expired key, it releases the read lock and deletes the key in a separate write-locked step that re-checks expiration before deleting. That keeps normal reads concurrent while still lazily removing expired keys on access (in addition to the active expiration sweep).
 
 
 
@@ -206,9 +206,11 @@ Run the complete local check with:
 make check
 ```
 make check runs:
-- gofmt
+- fmt-check
 - go vet
 - staticcheck
+- gosec
+- Vulnerability scan: (queries the Go vulnerability database; needs network)
 - go test -race
 
 Or run the test suite directly:

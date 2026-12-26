@@ -71,7 +71,7 @@ func (a *AOF) createRewriteFile() (*os.File, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	err = file.Chmod(0o644)
+	err = file.Chmod(0o600)
 	if err != nil {
 		_ = file.Close()
 		_ = os.Remove(file.Name())
@@ -189,7 +189,7 @@ func (a *AOF) finalizeRewrite(file *os.File, tempPath string) error {
 
 	oldFile := a.file
 
-	newFile, err := os.OpenFile(a.path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	newFile, err := os.OpenFile(a.path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		a.file = nil
 		a.rewriteActive = false
@@ -211,7 +211,7 @@ func (a *AOF) finalizeRewrite(file *os.File, tempPath string) error {
 }
 
 func syncDir(dirPath string) error {
-	dir, err := os.Open(dirPath)
+	dir, err := os.Open(dirPath) // #nosec G304 -- dirPath is derived from the validated AOF path
 	if err != nil {
 		return fmt.Errorf("open AOF directory: %w", err)
 	}

@@ -1,4 +1,4 @@
-.PHONY: run build fmt fmt-check vet staticcheck test test-race test-race-cover clean check
+.PHONY: run build fmt fmt-check vet staticcheck gosec vulncheck test test-race test-race-cover clean check
 
 run:
 	go run ./cmd/server
@@ -22,6 +22,12 @@ vet:
 staticcheck:
 	staticcheck ./...
 
+gosec:
+	gosec -exclude-generated ./...
+
+vulncheck:
+	go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
 test:
 	go test ./...
 
@@ -35,4 +41,4 @@ test-race-cover:
 clean:
 	rm -rf bin coverage.out
 
-check: fmt-check vet staticcheck test-race
+check: fmt-check vet staticcheck gosec vulncheck test-race
