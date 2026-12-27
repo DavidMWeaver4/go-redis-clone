@@ -191,7 +191,31 @@ The persistence layer also detects asynchronous fsync failures. Once detected, p
 ## Concurrency
 The store layer uses `sync.RWMutex` to protect shared in-memory state while allowing concurrent reads. A read such as `GET` takes `RLock` on the fast path. If it finds an expired key, it releases the read lock and deletes the key in a separate write-locked step that re-checks expiration before deleting. That keeps normal reads concurrent while still lazily removing expired keys on access (in addition to the active expiration sweep).
 
+## Limitations and Compatibility
 
+This is a from-scratch implementation of a Redis-compatible subset, not a drop-in replacement. The implemented surface is the 44 commands listed above.
+
+### Protocol
+- RESP2 only. RESP3-only types and server-initiated pushes are not supported.
+- No `HELLO`, `CLIENT`, `SELECT`, `COMMAND`, `INFO`, `CONFIG`, `SCAN`, or `AUTH` commands.
+- One database only; there is no `SELECT` for multiple keyspaces.
+- No authentication, ACLs, TLS, or connection limits.
+- Clients that send `HELLO` or `CLIENT SETINFO` on connect (for example `go-redis`) must be configured for RESP2 and to skip those handshakes.
+
+### Command subset
+- `SET` accepts only `SET key value [EX seconds]`; `NX`, `XX`, `PX`, `GET`, and `KEEPTTL` are not implemented.
+- Expiration supports `TTL`, `EXPIRE key seconds`, and `PERSIST`; `PTTL`, `PEXPIRE`, `EXPIREAT`, and the `NX`/`XX`/`GT`/`LT` options are not implemented.
+- Sorted sets implement the 8 commands listed above; there is no `ZREMRANGEBYSCORE`, `ZCOUNT`, `ZPOPMIN`, or lexicographic range support.
+- Lists, hashes, and strings implement only the commands listed above; for example `BLPOP`, `RPOPLPUSH`, `HINCRBY`, `HKEYS`, `GETSET`, and `GETDEL` are not implemented.
+- Transactions support `MULTI`, `EXEC`, and `DISCARD`; there is no `WATCH`.
+- No Pub/Sub, streams, Lua scripting, keyspace notifications, or blocking commands.
+
+### Data and persistence
+- Single node only: no replication, clustering, failover, or Sentinel support.
+- Data lives entirely in memory. There is no `maxmemory` setting, eviction policy (`LRU`/`LFU`), or RDB snapshotting (`SAVE`/`BGSAVE`); persistence is AOF only.
+- With the default `everysec` fsync policy, a crash can lose up to about one second of acknowledged writes. Use `always` when that is unacceptable.
+- The store is protected by a single `sync.RWMutex`; throughput is bounded by contention on that one lock.
+- Configuration is a set of constants in `cmd/server/config.go`; there is no config file, CLI flags, or `CONFIG` command.
 
 ## Testing
 
@@ -271,4 +295,4 @@ make build
 ```
 
 
-> README last updated on 2026/September/28
+> README last updated on 2026/December/27
